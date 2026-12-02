@@ -1,0 +1,59 @@
+{
+  "subtitle": "Robert Live",
+  "accentColor": "#C9923E",
+  "workingVerbs": [
+    "Cooking…",
+    "Pondering…",
+    "Forging…",
+    "Sautéing…",
+    "Wiring…",
+    "Tinkering…",
+    "Scheming…",
+    "Simmering…",
+    "Polishing…",
+    "Connecting dots…",
+    "Crafting…",
+    "Brewing…",
+    "Deep in thought…",
+    "Tuning…",
+    "Shaping…",
+    "Building…"
+  ],
+  "doneVerbs": [
+    "All set!",
+    "Ready for you",
+    "Done. Go build.",
+    "Nailed it",
+    "Fresh & ready"
+  ],
+  "needsVerbs": [
+    "Your turn",
+    "Quick check",
+    "Need your ok",
+    "Eyes here"
+  ],
+  "idleVerbs": [
+    "Standing by",
+    "Chilling…",
+    "Quiet mode",
+    "Ready whenever"
+  ],
+  "apps": [
+    { "label": "Safari",   "path": "/Applications/Safari.app" },
+    { "label": "Chrome",   "path": "/Applications/Google Chrome.app" },
+    { "label": "Notes",    "path": "/System/Applications/Notes.app" },
+    { "label": "Terminal", "path": "/System/Applications/Utilities/Terminal.app" }
+  ],
+  "weather": {
+    "city": "San Francisco",
+    "lat": 37.7749,
+    "lon": -122.4194,
+    "unit": "C"
+  },
+  "clocks": {
+    "localLabel": "🇺🇸",
+    "localTz": "America/Los_Angeles",
+    "secondLabel": "🇬🇧",
+    "secondTz": "Europe/London"
+  }
+}
