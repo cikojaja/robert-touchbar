@@ -1,9 +1,9 @@
 // Robert TouchBar (Robert Live) — native macOS Touch Bar companion for MacBook Pro
 // Fully customizable via ~/.robert-touchbar/config.json (accent color, subtitle, verbs, apps, weather, dual clocks).
-// 3 swipeable OLED pages:
-//   Page 1: Animated Smooth Robert HUD + rotating verbs + live timer + animated accent waveform
+// 2 swipeable OLED pages + instant Apple Typing Bar toggle:
+//   Page 1: All-in-one HUD (Big Smooth Robert + rotating verb + Weather/Dual Clocks/Battery + Timer + Gold Waveform)
 //   Page 2: 1-Tap App Launcher with native macOS app icons
-//   Page 3: Live Weather + Dual Clocks + Battery %
+//   Tap ⌨ (or swipe past Page 2): Instant macOS native typing / autocorrect bar
 
 #import <Cocoa/Cocoa.h>
 #import <IOKit/ps/IOPowerSources.h>
@@ -317,13 +317,13 @@ static NSString *BatteryString(void) {
   CGFloat drag = MAX(-24.0, MIN(24.0, self.swipeOffset * 0.35));
   CGContextTranslateCTM(ctx, drag, 0);
 
-  CGFloat dotsW = 66.0;
+  CGFloat dotsW = 54.0;
   CGFloat contentW = W - dotsW;
 
   if (self.page == 0) {
-    // ===== PAGE 1: BIG SMOOTH ROBERT HUD + LIVE OLED WAVEFORM =====
+    // ===== PAGE 1: ALL-IN-ONE ROBERT HUD (Robert + Verb + Weather/Clocks/Battery + Timer + Waveform) =====
     DrawSmoothRobert(NSMakeRect(2, 0, 44, H), self.mood, self.phase, NO, ar, ag, ab);
-    [self.hitTargets addObject:@{@"rect": [NSValue valueWithRect:NSMakeRect(0, 0, contentW - 155, H)], @"tag": @"verb", @"payload": @""}];
+    [self.hitTargets addObject:@{@"rect": [NSValue valueWithRect:NSMakeRect(0, 0, 174, H)], @"tag": @"verb", @"payload": @""}];
 
     NSString *top = self.flashMessage.length ? self.flashMessage : (self.verb ?: @"Standing by");
     NSColor *dotColor = (self.mood == RobertMoodWorking) ? RLColor(ar, ag, ab, 1.0)
@@ -332,21 +332,64 @@ static NSString *BatteryString(void) {
                       : RLColor(92, 92, 100, 1.0);
 
     NSDictionary *topAttr = @{
-      NSFontAttributeName: [NSFont systemFontOfSize:13.5 weight:NSFontWeightSemibold],
+      NSFontAttributeName: [NSFont systemFontOfSize:12.5 weight:NSFontWeightSemibold],
       NSForegroundColorAttributeName: self.flashMessage.length ? RLColor(ar, ag, ab, 1.0) : RLColor(255, 247, 230, 1.0),
     };
+    // Truncate cleanly if a custom verb is super long so it never touches the center pill
+    NSRect verbRect = NSMakeRect(51, 13.5, 114, 16);
     NSSize topSize = [top sizeWithAttributes:topAttr];
-    [top drawAtPoint:NSMakePoint(54, 13.5) withAttributes:topAttr];
+    [top drawWithRect:verbRect options:NSStringDrawingUsesLineFragmentOrigin | NSStringDrawingTruncatesLastVisibleLine attributes:topAttr];
 
-    CGFloat dotX = MIN(54 + topSize.width + 7, contentW - 180);
+    CGFloat dotX = MIN(51 + topSize.width + 5.5, 168);
     [dotColor setFill];
-    [[NSBezierPath bezierPathWithOvalInRect:NSMakeRect(dotX, 18.0, 6.2, 6.2)] fill];
+    [[NSBezierPath bezierPathWithOvalInRect:NSMakeRect(dotX, 18.2, 5.6, 5.6)] fill];
 
-    [(self.subtitle.length ? self.subtitle : @"Robert Live") drawAtPoint:NSMakePoint(54, 1.5) withAttributes:@{
-      NSFontAttributeName: [NSFont systemFontOfSize:10.0 weight:NSFontWeightMedium],
+    [(self.subtitle.length ? self.subtitle : @"Robert Live") drawAtPoint:NSMakePoint(51, 1.5) withAttributes:@{
+      NSFontAttributeName: [NSFont systemFontOfSize:9.5 weight:NSFontWeightMedium],
       NSForegroundColorAttributeName: RLColor(125, 125, 134, 1.0),
     }];
 
+    // ----- CENTER CAPSULE: Weather + Dual Clocks + Battery (between Robert and Live Timer!) -----
+    CGFloat waveW = 72.0;
+    CGFloat timerW = 54.0;
+    CGFloat timerRight = contentW - waveW - 14.0;
+    CGFloat timerLeft = timerRight - timerW;
+    CGFloat centerX = 178.0;
+    CGFloat centerW = MAX(150.0, timerLeft - centerX - 8.0);
+    NSRect centerBox = NSMakeRect(centerX, 1.0, centerW, H - 2.0);
+
+    NSBezierPath *cap = [NSBezierPath bezierPathWithRoundedRect:centerBox xRadius:6.5 yRadius:6.5];
+    [RLColor(20, 20, 24, 1.0) setFill];
+    [cap fill];
+    [RLColor(42, 42, 48, 1.0) setStroke];
+    cap.lineWidth = 0.9;
+    [cap stroke];
+
+    NSMutableParagraphStyle *cps = [[NSMutableParagraphStyle alloc] init];
+    cps.alignment = NSTextAlignmentCenter;
+
+    NSString *wPill = self.weatherPill.length ? self.weatherPill : @"🌤 --°";
+    NSString *c1 = [NSString stringWithFormat:@"%@ %@", self.clock1Label ?: @"🏠", self.clock1Time ?: @"--:--"];
+    NSString *c2 = [NSString stringWithFormat:@"%@ %@", self.clock2Label ?: @"🌍", self.clock2Time ?: @"--:--"];
+    NSString *midTop = [NSString stringWithFormat:@"%@  ·  %@  ·  %@", wPill, c1, c2];
+    [midTop drawInRect:NSMakeRect(centerX + 3, 13.5, centerW - 6, 15) withAttributes:@{
+      NSFontAttributeName: [NSFont monospacedDigitSystemFontOfSize:10.5 weight:NSFontWeightSemibold],
+      NSForegroundColorAttributeName: RLColor(242, 238, 228, 1.0),
+      NSParagraphStyleAttributeName: cps,
+    }];
+
+    NSString *city = self.weatherCity.length ? self.weatherCity : @"Weather";
+    NSString *bat  = self.batteryStr.length ? self.batteryStr : @"🔋 --%";
+    NSString *midSub = self.weatherDetail.length
+      ? [NSString stringWithFormat:@"%@ · %@ · %@", city, self.weatherDetail, bat]
+      : [NSString stringWithFormat:@"%@ · %@", city, bat];
+    [midSub drawInRect:NSMakeRect(centerX + 3, 1.5, centerW - 6, 12) withAttributes:@{
+      NSFontAttributeName: [NSFont systemFontOfSize:9.2 weight:NSFontWeightMedium],
+      NSForegroundColorAttributeName: RLColor(138, 142, 150, 1.0),
+      NSParagraphStyleAttributeName: cps,
+    }];
+
+    // ----- RIGHT SIDE: Live Timer + 11-Bar Gold Waveform -----
     NSString *timeStr, *subStr;
     NSColor *timeColor;
     if (self.mood == RobertMoodWorking) {
@@ -370,28 +413,26 @@ static NSString *BatteryString(void) {
     NSMutableParagraphStyle *rps = [[NSMutableParagraphStyle alloc] init];
     rps.alignment = NSTextAlignmentRight;
 
-    CGFloat waveW = 78.0;
-    CGFloat timerRight = contentW - waveW - 18.0;
-    [timeStr drawInRect:NSMakeRect(timerRight - 66, 13.5, 66, 16) withAttributes:@{
-      NSFontAttributeName: [NSFont monospacedDigitSystemFontOfSize:13.0 weight:NSFontWeightSemibold],
+    [timeStr drawInRect:NSMakeRect(timerLeft, 13.5, timerW, 16) withAttributes:@{
+      NSFontAttributeName: [NSFont monospacedDigitSystemFontOfSize:12.5 weight:NSFontWeightSemibold],
       NSForegroundColorAttributeName: timeColor,
       NSParagraphStyleAttributeName: rps,
     }];
-    [subStr drawInRect:NSMakeRect(timerRight - 66, 1.5, 66, 13) withAttributes:@{
-      NSFontAttributeName: [NSFont systemFontOfSize:10.0 weight:NSFontWeightRegular],
+    [subStr drawInRect:NSMakeRect(timerLeft, 1.5, timerW, 13) withAttributes:@{
+      NSFontAttributeName: [NSFont systemFontOfSize:9.5 weight:NSFontWeightRegular],
       NSForegroundColorAttributeName: RLColor(115, 115, 124, 1.0),
       NSParagraphStyleAttributeName: rps,
     }];
 
     [RLColor(40, 40, 44, 1.0) setFill];
-    NSRectFill(NSMakeRect(timerRight + 8, 5, 1, H - 10));
+    NSRectFill(NSMakeRect(timerRight + 6, 5, 1, H - 10));
 
     // Live OLED Waveform (11 bars tinted with accentColor)
     const NSInteger bars = 11;
-    CGFloat barW = 3.0;
-    CGFloat barGap = 3.5;
+    CGFloat barW = 2.8;
+    CGFloat barGap = 3.2;
     CGFloat totalWaveW = bars * barW + (bars - 1) * barGap;
-    CGFloat wx = timerRight + 17.0 + (waveW - totalWaveW) * 0.5;
+    CGFloat wx = timerRight + 12.0 + (waveW - totalWaveW) * 0.5;
     double t = self.phase;
 
     CGContextSaveGState(ctx);
@@ -430,11 +471,11 @@ static NSString *BatteryString(void) {
       CGFloat bx = wx + i * (barW + barGap);
       CGFloat by = (H - bh) * 0.5;
       [bc setFill];
-      [[NSBezierPath bezierPathWithRoundedRect:NSMakeRect(bx, by, barW, bh) xRadius:1.5 yRadius:1.5] fill];
+      [[NSBezierPath bezierPathWithRoundedRect:NSMakeRect(bx, by, barW, bh) xRadius:1.4 yRadius:1.4] fill];
     }
     CGContextRestoreGState(ctx);
 
-  } else if (self.page == 1) {
+  } else {
     // ===== PAGE 2: CUSTOMIZABLE 1-TAP APP LAUNCHER WITH REAL MACOS LOGOS =====
     DrawSmoothRobert(NSMakeRect(2, 1, 38, H - 2), self.mood, self.phase, NO, ar, ag, ab);
     [self.hitTargets addObject:@{@"rect": [NSValue valueWithRect:NSMakeRect(0, 0, 42, H)], @"tag": @"page", @"payload": @"0"}];
@@ -479,64 +520,23 @@ static NSString *BatteryString(void) {
       [self.hitTargets addObject:@{@"rect": [NSValue valueWithRect:r], @"tag": @"app", @"payload": [NSString stringWithFormat:@"%lu", (unsigned long)i]}];
       x += btnW + gap;
     }
-
-  } else {
-    // ===== PAGE 3: LIVE WEATHER + DUAL CLOCKS + BATTERY =====
-    DrawSmoothRobert(NSMakeRect(2, 0, 42, H), self.mood, self.phase, NO, ar, ag, ab);
-    [self.hitTargets addObject:@{@"rect": [NSValue valueWithRect:NSMakeRect(0, 0, 46, H)], @"tag": @"page", @"payload": @"0"}];
-
-    NSString *city = self.weatherCity.length ? self.weatherCity : @"Weather";
-    NSString *wTop = [NSString stringWithFormat:@"%@  %@", self.weatherPill.length ? self.weatherPill : @"🌤 --°", city];
-    [wTop drawAtPoint:NSMakePoint(52, 13.5) withAttributes:@{
-      NSFontAttributeName: [NSFont systemFontOfSize:13.0 weight:NSFontWeightSemibold],
-      NSForegroundColorAttributeName: RLColor(255, 247, 230, 1.0),
-    }];
-    [(self.weatherDetail.length ? self.weatherDetail : @"Updating weather…") drawAtPoint:NSMakePoint(52, 1.5) withAttributes:@{
-      NSFontAttributeName: [NSFont systemFontOfSize:10.0 weight:NSFontWeightMedium],
-      NSForegroundColorAttributeName: RLColor(130, 130, 140, 1.0),
-    }];
-
-    CGFloat clockX = contentW - 252.0;
-    [RLColor(40, 40, 44, 1.0) setFill];
-    NSRectFill(NSMakeRect(clockX - 8, 4, 1, H - 8));
-
-    [self drawPill:NSMakeRect(clockX, 2, 80, H - 4)
-             title:[NSString stringWithFormat:@"%@ %@", self.clock1Label ?: @"🏠", self.clock1Time ?: @"--:--"]
-                bg:RLColor(24, 24, 28, 1.0)
-            border:RLColor(48, 48, 54, 1.0)
-                fg:RLColor(240, 240, 242, 1.0)
-               tag:nil payload:nil];
-
-    [self drawPill:NSMakeRect(clockX + 85, 2, 80, H - 4)
-             title:[NSString stringWithFormat:@"%@ %@", self.clock2Label ?: @"🌍", self.clock2Time ?: @"--:--"]
-                bg:RLColor(ar * 0.2, ag * 0.2, ab * 0.2, 1.0)
-            border:RLColor(ar * 0.6, ag * 0.6, ab * 0.6, 1.0)
-                fg:RLColor(MIN(255, ar + 45), MIN(255, ag + 55), MIN(255, ab + 65), 1.0)
-               tag:nil payload:nil];
-
-    [self drawPill:NSMakeRect(clockX + 170, 2, 74, H - 4)
-             title:(self.batteryStr.length ? self.batteryStr : @"🔋 --%")
-                bg:RLColor(24, 24, 28, 1.0)
-            border:RLColor(48, 48, 54, 1.0)
-                fg:RLColor(180, 232, 196, 1.0)
-               tag:nil payload:nil];
   }
 
   CGContextRestoreGState(ctx);
 
-  // Page Indicator Dots (● ○ ○) + 1-tap Apple Typing Bar button (⌨) on far right
-  CGFloat dotStartX = W - 56.0;
-  for (NSInteger i = 0; i < 3; i++) {
+  // Page Indicator Dots (● ○) + 1-tap Apple Typing Bar button (⌨) on far right
+  CGFloat dotStartX = W - 46.0;
+  for (NSInteger i = 0; i < 2; i++) {
     BOOL active = (i == self.page);
     CGFloat r = active ? 3.0 : 2.0;
-    CGFloat cx = dotStartX + i * 9.5;
+    CGFloat cx = dotStartX + i * 10.5;
     CGFloat cy = H * 0.5;
     [(active ? RLColor(ar, ag, ab, 1.0) : RLColor(82, 82, 90, 1.0)) setFill];
     [[NSBezierPath bezierPathWithOvalInRect:NSMakeRect(cx - r, cy - r, r * 2, r * 2)] fill];
   }
-  [self.hitTargets addObject:@{@"rect": [NSValue valueWithRect:NSMakeRect(W - 64, 0, 34, H)], @"tag": @"next_page", @"payload": @""}];
+  [self.hitTargets addObject:@{@"rect": [NSValue valueWithRect:NSMakeRect(W - 54, 0, 24, H)], @"tag": @"next_page", @"payload": @""}];
 
-  // 1-tap ⌨ button → switches immediately to macOS native typing / autocorrect bar
+  // 1-tap ⌨ button → minimizes straight to macOS native typing / autocorrect bar
   [self drawPill:NSMakeRect(W - 28, 2.5, 26, H - 5)
            title:@"⌨"
               bg:RLColor(28, 28, 32, 1.0)
@@ -575,17 +575,17 @@ static NSString *BatteryString(void) {
   self.swipeOffset = 0;
 
   if (dx < -22.0) {
-    if (self.page == 2) {
-      // Swiping left past Page 3 drops straight into Apple's native Typing / Autocorrect Touch Bar!
+    if (self.page == 1) {
+      // Swiping left past Page 2 drops straight into Apple's native Typing / Autocorrect Touch Bar!
       self.page = 0;
       [self.delegate barDidRequestSystemTypingBar];
     } else {
-      self.page = self.page + 1;
+      self.page = 1;
       [self setNeedsDisplay:YES];
     }
     return;
   }
-  if (dx > 22.0)  { self.page = (self.page + 2) % 3; [self setNeedsDisplay:YES]; return; }
+  if (dx > 22.0)  { self.page = (self.page + 1) % 2; [self setNeedsDisplay:YES]; return; }
 
   if (!self.didSwipe && touch) [self handleTapAt:pt];
   [self setNeedsDisplay:YES];
@@ -608,7 +608,7 @@ static NSString *BatteryString(void) {
       } else if ([tag isEqualToString:@"app"]) {
         [self.delegate barDidTapAppAtIndex:[payload integerValue]];
       } else if ([tag isEqualToString:@"next_page"]) {
-        self.page = (self.page + 1) % 3;
+        self.page = (self.page + 1) % 2;
       } else if ([tag isEqualToString:@"page"]) {
         self.page = [payload integerValue];
       } else if ([tag isEqualToString:@"typing_bar"]) {

@@ -4,18 +4,16 @@ A sleek, native macOS **MacBook Pro Touch Bar** companion built in pure Objectiv
 
 ## Features
 
-Swipe **left or right** anywhere on your Touch Bar (or tap the `● ○ ○` dots) across 3 OLED-native pages:
+Swipe **left or right** anywhere on your Touch Bar (or tap the `● ○` dots):
 
-1. **Live AI Status HUD + Animated Waveform**
-   - Animated smooth robot mascot that reacts in real time (0.5s sync) to active **Antigravity** and **Claude Code** sessions (or any custom script via `~/.robert-touchbar/state.json`).
-   - 4 live moods: **Working** (blinking/glancing eyes + dancing waveform), **Done** (happy `^ ^` eyes + emerald glow), **Needs you** (alert `!` badge), and **Idle** (sleepy `z z` eyes).
-   - Customizable rotating verbs — tap Robert anytime to shuffle.
+1. **All-in-One Live HUD**
+   - Animated smooth robot mascot that reacts in real time (0.5s sync) to active **Antigravity** and **Claude Code** sessions (or any custom script via `~/.robert-touchbar/state.json`), with 4 live moods (**Working**, **Done**, **Needs you**, **Idle**) and customizable rotating verbs.
+   - Center ambient strip: live city temperature & conditions (Open-Meteo, no API key), two timezones side-by-side, and live Mac battery %.
+   - Right side: live active timer + 11-bar animated OLED waveform.
 2. **1-Tap App Launcher (Real macOS Icons)**
    - Launch any 4 macOS apps or web URLs with their real native macOS icons.
-3. **Live Weather + Dual Clocks + Battery**
-   - Live city temperature & conditions via free Open-Meteo (no API key required), two timezones side-by-side, and live Mac battery %.
-4. **Instant Native Typing / Autocorrect Bar (`⌨`)**
-   - Tap **`⌨`** on the far right (or swipe left past Page 3) to drop straight into macOS’s native predictive typing & autocorrect Touch Bar. Tap Robert in your Control Strip anytime to pop right back.
+3. **Instant Native Typing / Autocorrect Bar (`⌨`)**
+   - Tap **`⌨`** on the far right (or swipe left past Page 2) to minimize straight into macOS’s native predictive typing & autocorrect Touch Bar. Tap Robert in your Control Strip anytime to pop right back.
 
 ## Requirements
 
