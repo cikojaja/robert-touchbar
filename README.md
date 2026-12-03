@@ -14,6 +14,8 @@ Swipe **left or right** anywhere on your Touch Bar (or tap the `● ○ ○` dot
    - Launch any 4 macOS apps or web URLs with their real native macOS icons.
 3. **Live Weather + Dual Clocks + Battery**
    - Live city temperature & conditions via free Open-Meteo (no API key required), two timezones side-by-side, and live Mac battery %.
+4. **Instant Native Typing / Autocorrect Bar (`⌨`)**
+   - Tap **`⌨`** on the far right (or swipe left past Page 3) to drop straight into macOS’s native predictive typing & autocorrect Touch Bar. Tap Robert in your Control Strip anytime to pop right back.
 
 ## Requirements
 

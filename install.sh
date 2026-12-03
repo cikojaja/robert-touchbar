@@ -53,6 +53,7 @@ if [ ! -f "$CFG" ]; then
 fi
 
 pkill -x RobertLive 2>/dev/null || true
+sleep 0.5
 open "$APP"
 
 echo "✅ Robert Live is running on your Touch Bar!"

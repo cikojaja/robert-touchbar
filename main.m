@@ -230,6 +230,7 @@ static NSString *BatteryString(void) {
 @protocol RobertSwipeBarDelegate <NSObject>
 - (void)barDidTapRobertOrVerb;
 - (void)barDidTapAppAtIndex:(NSInteger)idx;
+- (void)barDidRequestSystemTypingBar;
 @end
 
 @interface RobertSwipeBarView : NSView
@@ -315,7 +316,7 @@ static NSString *BatteryString(void) {
   CGFloat drag = MAX(-24.0, MIN(24.0, self.swipeOffset * 0.35));
   CGContextTranslateCTM(ctx, drag, 0);
 
-  CGFloat dotsW = 42.0;
+  CGFloat dotsW = 66.0;
   CGFloat contentW = W - dotsW;
 
   if (self.page == 0) {
@@ -494,25 +495,25 @@ static NSString *BatteryString(void) {
       NSForegroundColorAttributeName: RLColor(130, 130, 140, 1.0),
     }];
 
-    CGFloat clockX = contentW - 265.0;
+    CGFloat clockX = contentW - 252.0;
     [RLColor(40, 40, 44, 1.0) setFill];
-    NSRectFill(NSMakeRect(clockX - 10, 4, 1, H - 8));
+    NSRectFill(NSMakeRect(clockX - 8, 4, 1, H - 8));
 
-    [self drawPill:NSMakeRect(clockX, 2, 84, H - 4)
+    [self drawPill:NSMakeRect(clockX, 2, 80, H - 4)
              title:[NSString stringWithFormat:@"%@ %@", self.clock1Label ?: @"🏠", self.clock1Time ?: @"--:--"]
                 bg:RLColor(24, 24, 28, 1.0)
             border:RLColor(48, 48, 54, 1.0)
                 fg:RLColor(240, 240, 242, 1.0)
                tag:nil payload:nil];
 
-    [self drawPill:NSMakeRect(clockX + 90, 2, 84, H - 4)
+    [self drawPill:NSMakeRect(clockX + 85, 2, 80, H - 4)
              title:[NSString stringWithFormat:@"%@ %@", self.clock2Label ?: @"🌍", self.clock2Time ?: @"--:--"]
                 bg:RLColor(ar * 0.2, ag * 0.2, ab * 0.2, 1.0)
             border:RLColor(ar * 0.6, ag * 0.6, ab * 0.6, 1.0)
                 fg:RLColor(MIN(255, ar + 45), MIN(255, ag + 55), MIN(255, ab + 65), 1.0)
                tag:nil payload:nil];
 
-    [self drawPill:NSMakeRect(clockX + 180, 2, 76, H - 4)
+    [self drawPill:NSMakeRect(clockX + 170, 2, 74, H - 4)
              title:(self.batteryStr.length ? self.batteryStr : @"🔋 --%")
                 bg:RLColor(24, 24, 28, 1.0)
             border:RLColor(48, 48, 54, 1.0)
@@ -522,17 +523,25 @@ static NSString *BatteryString(void) {
 
   CGContextRestoreGState(ctx);
 
-  // Page Indicator Dots (always visible on right edge)
-  CGFloat dotStartX = W - 32.0;
+  // Page Indicator Dots (● ○ ○) + 1-tap Apple Typing Bar button (⌨) on far right
+  CGFloat dotStartX = W - 56.0;
   for (NSInteger i = 0; i < 3; i++) {
     BOOL active = (i == self.page);
-    CGFloat r = active ? 3.2 : 2.1;
-    CGFloat cx = dotStartX + i * 10.5;
+    CGFloat r = active ? 3.0 : 2.0;
+    CGFloat cx = dotStartX + i * 9.5;
     CGFloat cy = H * 0.5;
     [(active ? RLColor(ar, ag, ab, 1.0) : RLColor(82, 82, 90, 1.0)) setFill];
     [[NSBezierPath bezierPathWithOvalInRect:NSMakeRect(cx - r, cy - r, r * 2, r * 2)] fill];
   }
-  [self.hitTargets addObject:@{@"rect": [NSValue valueWithRect:NSMakeRect(W - 40, 0, 40, H)], @"tag": @"next_page", @"payload": @""}];
+  [self.hitTargets addObject:@{@"rect": [NSValue valueWithRect:NSMakeRect(W - 64, 0, 34, H)], @"tag": @"next_page", @"payload": @""}];
+
+  // 1-tap ⌨ button → switches immediately to macOS native typing / autocorrect bar
+  [self drawPill:NSMakeRect(W - 28, 2.5, 26, H - 5)
+           title:@"⌨"
+              bg:RLColor(28, 28, 32, 1.0)
+          border:RLColor(58, 58, 66, 1.0)
+              fg:RLColor(225, 225, 232, 1.0)
+             tag:@"typing_bar" payload:@""];
 }
 
 // ---------- Direct Finger Swipe & Tap on Touch Bar ----------
@@ -564,7 +573,17 @@ static NSString *BatteryString(void) {
   self.trackingTouch = NO;
   self.swipeOffset = 0;
 
-  if (dx < -22.0) { self.page = (self.page + 1) % 3; [self setNeedsDisplay:YES]; return; }
+  if (dx < -22.0) {
+    if (self.page == 2) {
+      // Swiping left past Page 3 drops straight into Apple's native Typing / Autocorrect Touch Bar!
+      self.page = 0;
+      [self.delegate barDidRequestSystemTypingBar];
+    } else {
+      self.page = self.page + 1;
+      [self setNeedsDisplay:YES];
+    }
+    return;
+  }
   if (dx > 22.0)  { self.page = (self.page + 2) % 3; [self setNeedsDisplay:YES]; return; }
 
   if (!self.didSwipe && touch) [self handleTapAt:pt];
@@ -591,6 +610,9 @@ static NSString *BatteryString(void) {
         self.page = (self.page + 1) % 3;
       } else if ([tag isEqualToString:@"page"]) {
         self.page = [payload integerValue];
+      } else if ([tag isEqualToString:@"typing_bar"]) {
+        self.page = 0;
+        [self.delegate barDidRequestSystemTypingBar];
       }
       return;
     }
@@ -951,6 +973,10 @@ static NSString *BatteryString(void) {
 // ---------- App Launcher Actions ----------
 - (void)barDidTapRobertOrVerb {
   [self nextVerb];
+}
+
+- (void)barDidRequestSystemTypingBar {
+  [self dismissBar];
 }
 
 - (void)barDidTapAppAtIndex:(NSInteger)idx {
