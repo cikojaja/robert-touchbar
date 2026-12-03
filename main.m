@@ -20,6 +20,7 @@ extern void DFRElementSetControlStripPresenceForIdentifier(NSTouchBarItemIdentif
 @interface NSTouchBar (PrivateDFR)
 + (void)presentSystemModalTouchBar:(NSTouchBar *)touchBar systemTrayItemIdentifier:(NSTouchBarItemIdentifier)identifier;
 + (void)dismissSystemModalTouchBar:(NSTouchBar *)touchBar;
++ (void)minimizeSystemModalTouchBar:(NSTouchBar *)touchBar;
 @end
 
 typedef NS_ENUM(NSInteger, RobertMood) {
@@ -945,6 +946,21 @@ static NSString *BatteryString(void) {
   }
 }
 
+- (void)minimizeBar {
+  if ([NSTouchBar respondsToSelector:@selector(minimizeSystemModalTouchBar:)]) {
+    [NSTouchBar minimizeSystemModalTouchBar:self.touchBar];
+  } else if ([NSTouchBar respondsToSelector:@selector(dismissSystemModalTouchBar:)]) {
+    [NSTouchBar dismissSystemModalTouchBar:self.touchBar];
+  }
+  // Keep Smooth Robert pinned in the Control Strip so 1 tap pops Robert Live right back!
+  if ([NSTouchBarItem respondsToSelector:@selector(addSystemTrayItem:)]) {
+    [NSTouchBarItem addSystemTrayItem:self.trayItem];
+  }
+  DFRElementSetControlStripPresenceForIdentifier(kTrayItemID, YES);
+  self.barVisible = NO;
+  [self syncMenuChecks];
+}
+
 - (void)dismissBar {
   if ([NSTouchBar respondsToSelector:@selector(dismissSystemModalTouchBar:)]) {
     [NSTouchBar dismissSystemModalTouchBar:self.touchBar];
@@ -954,7 +970,7 @@ static NSString *BatteryString(void) {
 }
 
 - (void)toggleBar {
-  if (self.barVisible) [self dismissBar];
+  if (self.barVisible) [self minimizeBar];
   else [self presentBar];
 }
 
@@ -976,7 +992,7 @@ static NSString *BatteryString(void) {
 }
 
 - (void)barDidRequestSystemTypingBar {
-  [self dismissBar];
+  [self minimizeBar];
 }
 
 - (void)barDidTapAppAtIndex:(NSInteger)idx {
